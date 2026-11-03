@@ -8,7 +8,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from env_config import ConfigError, client_config, read_env, check_flutter_arguments
-from flutter_env import write_native, write_web, signing_environment
+from flutter_env import write_native, write_web, signing_environment, prepare_vscode
 from check_secrets import inspect
 
 
@@ -22,6 +22,14 @@ class EnvironmentTests(unittest.TestCase):
         path = self.root / '.env'
         path.write_text(text)
         return read_env(path)
+
+    def install_web_sdk(self):
+        package = self.root / 'sdk/lib/src'
+        package.mkdir(parents=True)
+        (package / 'firebase_sdk_version.dart').write_text("const String supportedFirebaseJsSdkVersion = '13.1.0';")
+        config = self.root / '.dart_tool/package_config.json'
+        config.parent.mkdir()
+        config.write_text(json.dumps({'packages': [{'name': 'firebase_core_web', 'rootUri': '../sdk'}]}))
 
     def test_dotenv_and_flat_json_have_identical_values(self):
         self.assertEqual(self.load('USE_FIREBASE_EMULATORS=true\nEMPTY=\nURL="https://example.test/a?b=c"'),
@@ -71,12 +79,7 @@ class EnvironmentTests(unittest.TestCase):
         ios = plistlib.loads((self.root / 'ios/Runner/GoogleService-Info.plist').read_bytes())
         self.assertEqual(android['project_info']['project_id'], ios['PROJECT_ID'])
         self.assertEqual(ios['GOOGLE_APP_ID'], values['FIREBASE_IOS_APP_ID'])
-        package = self.root / 'sdk/lib/src'
-        package.mkdir(parents=True)
-        (package / 'firebase_sdk_version.dart').write_text("const String supportedFirebaseJsSdkVersion = '13.1.0';")
-        config = self.root / '.dart_tool/package_config.json'
-        config.parent.mkdir()
-        config.write_text(json.dumps({'packages': [{'name': 'firebase_core_web', 'rootUri': '../sdk'}]}))
+        self.install_web_sdk()
         write_web(values, self.root)
         worker = (self.root / 'web/firebase-client-config.js').read_text()
         self.assertIn('"13.1.0"', worker)
@@ -89,6 +92,47 @@ class EnvironmentTests(unittest.TestCase):
         with self.assertRaises(ConfigError):
             signing_environment(['build', 'apk'], {}, self.root)
         self.assertEqual(signing_environment(['build', 'apk', '--debug'], {}, self.root), {})
+
+    def test_vscode_prepares_matching_defines_and_platform_config(self):
+        self.install_web_sdk()
+        self.load('USE_FIREBASE_EMULATORS=true\nE_HAILER_API_URL=http://127.0.0.1:8787/')
+        output = prepare_vscode(self.root / '.env', 'debug', self.root)
+        values = json.loads(output.read_text())
+        self.assertEqual(values['FIREBASE_PROJECT_ID'], 'demo-ehailer')
+        self.assertEqual(values['USE_FIREBASE_EMULATORS'], 'true')
+        self.assertEqual(values['E_HAILER_API_URL'], 'http://127.0.0.1:8787/')
+        android = json.loads((self.root / 'android/app/google-services.json').read_text())
+        self.assertEqual(android['project_info']['project_id'], values['FIREBASE_PROJECT_ID'])
+        self.assertTrue((self.root / 'web/firebase-client-config.js').is_file())
+        if os.name != 'nt':
+            self.assertEqual(output.stat().st_mode & 0o777, 0o600)
+
+    def test_failed_vscode_preparation_removes_stale_defines(self):
+        for mode in ['debug', 'profile', 'release']:
+            with self.subTest(mode=mode):
+                output = self.root / '.cache/flutter-config' / f'vscode-{mode}.json'
+                output.parent.mkdir(parents=True, exist_ok=True)
+                output.write_text('{"old":"configuration"}')
+                self.load('USE_FIREBASE_EMULATORS=true\nPAYSTACK_SECRET_KEY=private')
+                with self.assertRaises(ConfigError):
+                    prepare_vscode(self.root / '.env', mode, self.root)
+                self.assertFalse(output.exists())
+        self.load('USE_FIREBASE_EMULATORS=true')
+        for mode in ['profile', 'release']:
+            with self.subTest(mode=mode), self.assertRaises(ConfigError):
+                prepare_vscode(self.root / '.env', mode, self.root)
+
+    def test_vscode_launch_profiles_use_their_validated_prelaunch_task(self):
+        repo = Path(__file__).resolve().parents[2]
+        launches = json.loads((repo / '.vscode/launch.json').read_text())['configurations']
+        tasks = {task['label']: task for task in json.loads((repo / '.vscode/tasks.json').read_text())['tasks']}
+        for launch in launches:
+            mode = launch['flutterMode']
+            task = tasks[launch['preLaunchTask']]
+            self.assertEqual(task['type'], 'process')
+            self.assertEqual(task['args'], ['${workspaceFolder}/tool/flutter_env.py', '--env', '.env', '--vscode-mode', mode])
+            self.assertEqual(launch['toolArgs'], [f'--dart-define-from-file=${{workspaceFolder}}/.cache/flutter-config/vscode-{mode}.json'])
+            self.assertEqual(launch['env']['DART_DEFINES'], '')
 
     def test_publish_guard_rejects_private_files_and_credential_contents(self):
         for path in ['.env', '.env.staging', 'server/.env', 'android/app/google-services.json', 'key.p12']:

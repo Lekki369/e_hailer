@@ -1,0 +1,32 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "e-Hailer: prepare debug environment",
+      "type": "process",
+      "command": "python3",
+      "windows": {"command": "python"},
+      "args": ["${workspaceFolder}/tool/flutter_env.py", "--env", ".env", "--vscode-mode", "debug"],
+      "options": {"cwd": "${workspaceFolder}"},
+      "problemMatcher": []
+    },
+    {
+      "label": "e-Hailer: prepare release environment",
+      "type": "process",
+      "command": "python3",
+      "windows": {"command": "python"},
+      "args": ["${workspaceFolder}/tool/flutter_env.py", "--env", ".env", "--vscode-mode", "release"],
+      "options": {"cwd": "${workspaceFolder}"},
+      "problemMatcher": []
+    },
+    {
+      "label": "e-Hailer: prepare profile environment",
+      "type": "process",
+      "command": "python3",
+      "windows": {"command": "python"},
+      "args": ["${workspaceFolder}/tool/flutter_env.py", "--env", ".env", "--vscode-mode", "profile"],
+      "options": {"cwd": "${workspaceFolder}"},
+      "problemMatcher": []
+    }
+  ]
+}

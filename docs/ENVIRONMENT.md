@@ -33,6 +33,22 @@ python3 tool/flutter_env.py --env .env.demo run -d chrome
 
 For Android emulator access, edit both `FIREBASE_EMULATOR_HOST` and `E_HAILER_API_URL` in the client env to use `10.0.2.2`. Keep the server's emulator hosts on `127.0.0.1`. Do not use demo/test funding with production Firestore.
 
+## VS Code: F5 and Ctrl+F5
+
+Select **e-Hailer (Debug Mode)** in Run and Debug, choose **Chrome (web)** in the device selector, then press **F5** or **Ctrl+F5**. Both use the launch profile's pre-launch task. Stop an already-running session first; hot reload cannot change compile-time configuration.
+
+The task reads the ignored root `.env`, validates it through `tool/flutter_env.py`, refreshes matching Android/iOS/web configuration and writes `.cache/flutter-config/vscode-debug.json`. The Dart extension passes that file to Flutter through `toolArgs` and `--dart-define-from-file`. Loading `.env` only as process environment variables would not supply `String.fromEnvironment` values.
+
+The release/profile launch entries have separate preparation tasks/files and reject Firebase emulator configuration. A preparation failure stops the normal launch and removes that mode's stale define file; fix the task error before trying again. Do not choose **Debug Anyway** after a failed task. Generated files contain only allowlisted public client settings, are ignored by Git and are written with owner-only permissions. They persist for the IDE session and are regenerated on each launch.
+
+To prepare the same inputs manually:
+
+```sh
+python3 tool/flutter_env.py --env .env --vscode-mode debug
+```
+
+Tasks use Python 3 (`python3` on macOS/Linux, `python` on Windows). For a Firebase-emulator session, change the selected task's `--env` argument to `.env.demo` and start the Firebase emulators/backend separately. The task validates configuration; it does not start those services or prove that a deployed API is reachable.
+
 ## Build from validated defines
 
 The wrapper reads a flat JSON or simple `KEY=value` env file, rejects unknown/private keys, duplicate keys, shell expansion and credential-bearing URLs, then calls Flutter with **`--dart-define-from-file`** pointing to a temporary JSON file containing only validated client settings. It removes that temporary file when Flutter exits. Do not add unchecked `--dart-define` overrides; the wrapper rejects them.

@@ -88,13 +88,37 @@ def signing_environment(command, environment, root=ROOT):
     return merged
 
 
+def prepare_vscode(env_path, mode, root=ROOT):
+    """Prepare persistent, validated defines for the IDE's Flutter process."""
+    if mode not in {'debug', 'profile', 'release'}:
+        raise ConfigError('Choose a supported VS Code build mode.')
+    output = root / '.cache/flutter-config' / f'vscode-{mode}.json'
+    # A failed pre-launch task must not leave an older usable define file.
+    if output.is_symlink():
+        raise ConfigError('Refusing to replace a configuration symlink.')
+    output.unlink(missing_ok=True)
+    values = client_config(read_env(env_path))
+    check_flutter_arguments(['run', f'--{mode}'], values)
+    write_native(values, root)
+    write_web(values, root)
+    private_write(output, (json.dumps(values) + '\n').encode())
+    return output
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--env', default='.env')
     parser.add_argument('--configure-only', action='store_true')
+    parser.add_argument('--vscode-mode', choices=['debug', 'profile', 'release'])
     parser.add_argument('flutter', nargs=argparse.REMAINDER)
     args = parser.parse_args()
     try:
+        if args.vscode_mode:
+            if args.configure_only or args.flutter:
+                raise ConfigError('VS Code preparation cannot include another command.')
+            prepare_vscode(ROOT / args.env, args.vscode_mode, ROOT)
+            print('Prepared validated local client configuration for VS Code. Values withheld.')
+            return 0
         values = client_config(read_env(ROOT / args.env))
         command = args.flutter
         if command[:1] == ['--']:

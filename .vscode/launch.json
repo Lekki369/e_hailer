@@ -5,19 +5,37 @@
       "name": "e-Hailer (Debug Mode)",
       "request": "launch",
       "type": "dart",
-      "flutterMode": "debug"
+      "flutterMode": "debug",
+      "program": "lib/main.dart",
+      "preLaunchTask": "e-Hailer: prepare debug environment",
+      "env": {"DART_DEFINES": ""},
+      "toolArgs": [
+        "--dart-define-from-file=${workspaceFolder}/.cache/flutter-config/vscode-debug.json"
+      ]
     },
     {
       "name": "e-Hailer (Release Mode)",
       "request": "launch",
       "type": "dart",
-      "flutterMode": "release"
+      "flutterMode": "release",
+      "program": "lib/main.dart",
+      "preLaunchTask": "e-Hailer: prepare release environment",
+      "env": {"DART_DEFINES": ""},
+      "toolArgs": [
+        "--dart-define-from-file=${workspaceFolder}/.cache/flutter-config/vscode-release.json"
+      ]
     },
     {
       "name": "e-Hailer (Profile Mode)",
       "request": "launch",
       "type": "dart",
-      "flutterMode": "profile"
+      "flutterMode": "profile",
+      "program": "lib/main.dart",
+      "preLaunchTask": "e-Hailer: prepare profile environment",
+      "env": {"DART_DEFINES": ""},
+      "toolArgs": [
+        "--dart-define-from-file=${workspaceFolder}/.cache/flutter-config/vscode-profile.json"
+      ]
     }
   ]
 }
