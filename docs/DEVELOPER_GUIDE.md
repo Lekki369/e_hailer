@@ -4,6 +4,64 @@ This guide explains how to use **e-Hailer** as a reference boilerplate or starte
 
 ---
 
+## Learn the codebase
+
+e-Hailer combines two delivery flows. Express delivery matches a driver for
+point-to-point service. Consignment adds parcel dimensions, billable weight, a
+waybill, and hub dispatch. The project took those workflows from ideas in
+courierManagementSystem and myoga. Deliverzler informed how the code is organized
+by feature, with pure Dart business rules at the center.
+
+Antigravity's later decisions turned that structure into a learning template.
+Riverpod passes dependencies and manages reactive state. Equatable gives
+domain values predictable equality. Manual mapping makes it clear which fields
+cross an API boundary. OpenStreetMap and OSRM provide maps and routing. A
+handover PIN models proof of delivery.
+
+### First lesson — Follow one HTTP request
+
+Start the demo using the [README](../README.md#run-the-b2-tracking-lesson).
+Follow these files as you submit `DEMO-1001`.
+
+1. [Entry point](../lib/main_mock.dart) and [router](../lib/core/routing/app_router.dart).
+   `ProviderScope` owns demo dependencies. The router selects the first screen.
+   Compare this startup with [the original entry point](../lib/main.dart), where
+   Firebase has to initialize before the authenticated app starts.
+2. [Screen](../lib/features/delivery/presentation/screens/mock_tracking_screen.dart).
+   The form validates the waybill and submits the normalized number. The screen
+   renders loading, data, or a failure because each state needs a different
+   action from the learner.
+3. [Providers](../lib/features/delivery/presentation/providers/tracking_providers.dart).
+   A family provider identifies the request by waybill. Riverpod disposes the HTTP
+   client when its provider is released. Changing the waybill selects a different
+   request. Retry invalidates the current lookup.
+4. [HTTP adapter](../lib/features/delivery/infrastructure/tracking_remote_service.dart)
+   and [domain model](../lib/features/delivery/domain/entities/tracking_result.dart).
+   The adapter handles HTTP and translates failures. The domain model represents
+   a tracking result using Dart values and the existing delivery status enum.
+   The screen consumes the result through `Either.fold`.
+5. [Backend handler](https://github.com/Lekki369/e_hailer-backend/blob/main/netlify/functions/tracking.mjs).
+   The handler looks up a fictional record and sends JSON. The HTTP contract
+   lets Flutter and the backend run, change, and ship from separate repositories.
+
+Read the [adapter tests](../test/features/delivery/infrastructure/tracking_remote_service_test.dart)
+and [screen tests](../test/features/delivery/presentation/mock_tracking_screen_test.dart)
+as part of the lesson. Change a fixture status in the backend, predict how the
+screen will render it, then rerun the lookup. Compare an unknown waybill with
+a stopped backend to see why the two errors lead to different actions.
+
+### Continue through the rest of the app
+
+| Topic | Start reading | Design question |
+| --- | --- | --- |
+| Bootstrap and navigation | [App](../lib/app.dart) and [route registry](../lib/core/routing/app_routes.dart) | Why do routes and app-wide listeners live outside the screens? |
+| Auth and roles | [Auth providers](../lib/features/auth/presentation/providers/auth_providers.dart) and [user entity](../lib/features/auth/domain/user_entity.dart) | How does Firebase identity become the signed-in user's role? |
+| Booking and pricing | [Express booking](../lib/features/delivery/presentation/screens/express_booking_screen.dart) and [pricing calculator](../lib/features/delivery/domain/services/pricing_calculator.dart) | Where should distance, dimensions, and fare arithmetic be checked? |
+| Maps and routing | [Map widget](../lib/features/map/presentation/widgets/osm_map_widget.dart) and [OSRM service](../lib/features/map/infrastructure/osm_routing_service.dart) | Where does the app translate remote route data into values the map can draw? |
+| Dispatch and delivery | [Driver dashboard](../lib/features/delivery/presentation/screens/driver_dashboard_screen.dart) and [status transitions](../lib/features/delivery/domain/value_objects/delivery_status.dart) | What state changes are legal, and who confirms each handoff? |
+| Notifications and wallets | [Notification service](../lib/features/notification/infrastructure/notification_remote_service.dart) and [wallet service](../lib/features/wallet/infrastructure/wallet_remote_service.dart) | Which events notify users and which update a financial record? |
+| Disputes and operations | [Dispute management](../lib/features/delivery/presentation/screens/dispute_management_screen.dart) and [admin dashboard](../lib/features/admin/presentation/screens/admin_dashboard_screen.dart) | How does a support or admin workflow build on delivery state? |
+
 ## 1. Quick Start & Prerequisites
 
 ### Prerequisites
@@ -11,19 +69,14 @@ This guide explains how to use **e-Hailer** as a reference boilerplate or starte
 - **Node.js**: `>=18` (optional, for Archify diagram rendering)
 
 ### Clone & Bootstrap
-```bash
-# 1. Clone repository
-git clone <your-repo-url> my_new_app
-cd my_new_app
 
-# 2. Install dependencies
+Follow the [README](../README.md) to run either the mock tracking lesson or the
+historical Firebase app. Use a local configuration file for the historical app.
+
+```sh
 flutter pub get
-
-# 3. Configure Firebase
-flutterfire configure
-
-# 4. Verify static analysis
 flutter analyze
+flutter test
 ```
 
 ---
