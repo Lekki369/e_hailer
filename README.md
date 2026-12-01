@@ -23,8 +23,14 @@ flutter run -d chrome -t lib/main_mock.dart
 ```
 
 Try `DEMO-1001` for an in-transit parcel, `DEMO-1002` for a delivered parcel,
-and `DEMO-9999` for a missing parcel. For a deployed API, pass
-`--dart-define=MOCK_API_BASE_URL=https://your-project.netlify.app`.
+and `DEMO-9999` for a missing parcel. To use the
+[deployed Netlify API](https://ehailer.netlify.app/api/v1/tracking/DEMO-1001),
+start the demo with its public origin.
+
+```sh
+flutter run -d chrome -t lib/main_mock.dart \
+  --dart-define=MOCK_API_BASE_URL=https://ehailer.netlify.app
+```
 
 Follow the [codebase walkthrough](docs/DEVELOPER_GUIDE.md#learn-the-codebase)
 to see why each layer exists and where to read next.
