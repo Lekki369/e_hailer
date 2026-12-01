@@ -37,6 +37,7 @@ dependencies:
   http: ^1.2.2
 
   # UI, Responsive Design & Utilities
+  material_ui: ^1.8.0
   flutter_screenutil: ^5.9.3
   google_fonts: ^9.0.0
   pinput: ^7.0.0
