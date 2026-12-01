@@ -77,6 +77,9 @@ abstract class AppRoutes {
       DeliveryRoutes.consignmentCreationPath;
 
   // Tracking & Lifecycle
+  static const String mockTrackingName = 'mock-tracking';
+  static const String mockTrackingPath = '/';
+
   static const String orderTrackingName = DeliveryRoutes.orderTrackingName;
   static const String orderTrackingPath = DeliveryRoutes.orderTrackingPath;
 

@@ -1,11 +1,18 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 import '../../features/auth/domain/user_entity.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
+import '../../features/delivery/presentation/routes/mock_tracking_route.dart';
 import 'app_routes.dart';
+
+final mockTrackingRouterProvider = Provider<GoRouter>((ref) {
+  final router = GoRouter(routes: [MockTrackingRoute.route]);
+  ref.onDispose(router.dispose);
+  return router;
+});
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final authStateAsync = ref.watch(authStateProvider);
